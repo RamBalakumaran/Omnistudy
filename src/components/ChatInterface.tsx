@@ -23,11 +23,11 @@ export const ChatInterface = ({
 }: ChatInterfaceProps) => {
   const [response, setResponse] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
-  const canSubmit = Boolean(prompt.trim() || imageBase64);
+  const canSubmit = Boolean(prompt.trim() || imageBase64 || voiceTranscript.trim());
 
   const handleSubmit = async () => {
     if (!canSubmit) {
-      setResponse('Add a prompt, voice transcript, or image before running the study assistant.');
+      setResponse('Add a text question, voice note, or image before asking the AI tutor.');
       return;
     }
 
@@ -47,7 +47,8 @@ export const ChatInterface = ({
       }
     } catch (error) {
       console.error(error);
-      setResponse('An error occurred while processing your local study session.');
+      const message = error instanceof Error ? error.message : 'An error occurred while generating the answer.';
+      setResponse(message);
     } finally {
       setIsProcessing(false);
     }
@@ -85,13 +86,13 @@ export const ChatInterface = ({
               <p className="font-medium text-white">Attached visual input</p>
               <p className="mt-1">Source: {imageSource ?? 'image'}</p>
               <p className="mt-1 text-gray-400">
-                OCR will read the visible text before generating the answer.
+                The AI will analyze the image directly before answering.
               </p>
             </div>
           </div>
         ) : (
           <div className="rounded-lg border border-dashed border-gray-700 bg-gray-900/60 p-4 text-sm text-gray-400">
-            No image attached. You can still ask text-only questions or use voice input.
+            No image attached. You can still ask text-only questions or record a voice note.
           </div>
         )}
 
@@ -107,7 +108,7 @@ export const ChatInterface = ({
           </div>
         ) : (
           <div className="rounded-lg bg-gray-900/70 border border-gray-700 p-4 text-sm text-gray-400">
-            Your answer will stream here after you submit the current text, voice, and image inputs.
+            Your answer will stream here after you submit the current text, image, and voice inputs.
           </div>
         )}
       </div>
@@ -131,13 +132,13 @@ export const ChatInterface = ({
           onKeyDown={handlePromptKeyDown}
           rows={5}
           className="w-full resize-none bg-gray-800 border border-gray-600 rounded-lg px-4 py-3 text-white outline-none focus:border-blue-500"
-          placeholder="Paste the full problem statement here, or ask a direct question like 'Explain Fibonacci series' or 'Give Java code for this problem'."
+          placeholder="Paste the full problem statement here, or ask a direct question like 'Fix this React error', 'Explain binary search', or 'Write complete Java code for this problem'."
           spellCheck={false}
         />
 
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs text-gray-400">
-            Tip: press Ctrl+Enter to run. Text, voice, and image inputs are combined together.
+            Tip: press Ctrl+Enter to run. Text, voice, camera, and uploaded images are combined into one request.
           </p>
           <button
             onClick={() => void handleSubmit()}

@@ -11,6 +11,7 @@ type CameraViewProps = {
 
 export const CameraView = ({ imageBase64, onCapture, onClear }: CameraViewProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const captureInputRef = useRef<HTMLInputElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [cameraError, setCameraError] = useState('');
@@ -21,6 +22,65 @@ export const CameraView = ({ imageBase64, onCapture, onClear }: CameraViewProps)
       streamRef.current?.getTracks().forEach((track) => track.stop());
     };
   }, []);
+
+  useEffect(() => {
+    const videoElement = videoRef.current;
+
+    if (!videoElement || !stream) {
+      if (videoElement) {
+        videoElement.srcObject = null;
+      }
+
+      return undefined;
+    }
+
+    videoElement.srcObject = stream;
+    void videoElement.play().catch(() => {
+      setCameraError('Camera access was granted, but the preview could not start. Try the device camera fallback below.');
+    });
+
+    return () => {
+      if (videoElement.srcObject === stream) {
+        videoElement.srcObject = null;
+      }
+    };
+  }, [stream]);
+
+  const isSecureCameraContext = () =>
+    window.isSecureContext || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+
+  const getCameraErrorMessage = (error: unknown) => {
+    if (!isSecureCameraContext()) {
+      return 'Camera access needs HTTPS or localhost. Open this app on https:// or http://localhost and try again.';
+    }
+
+    if (error instanceof DOMException) {
+      switch (error.name) {
+        case 'NotAllowedError':
+        case 'PermissionDeniedError':
+          return 'Camera permission was blocked. Allow camera access in your browser settings and try again.';
+        case 'NotFoundError':
+        case 'DevicesNotFoundError':
+          return 'No camera device was found on this system.';
+        case 'NotReadableError':
+        case 'TrackStartError':
+          return 'Your camera is busy in another app or browser tab. Close that app and try again.';
+        case 'OverconstrainedError':
+        case 'ConstraintNotSatisfiedError':
+          return 'The requested camera settings are not supported on this device.';
+        case 'SecurityError':
+          return 'Camera access was blocked by browser security settings.';
+        default:
+          return error.message || 'Unable to start the camera.';
+      }
+    }
+
+    if (error instanceof Error) {
+      return error.message;
+    }
+
+    return 'Unable to start the camera.';
+  };
 
   const stopCamera = () => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -38,11 +98,6 @@ export const CameraView = ({ imageBase64, onCapture, onClear }: CameraViewProps)
     setStream(mediaStream);
     setCameraError('');
     setIsCameraReady(false);
-
-    if (videoRef.current) {
-      videoRef.current.srcObject = mediaStream;
-      await videoRef.current.play().catch(() => undefined);
-    }
   };
 
   const requestCameraStream = async () => {
@@ -67,14 +122,26 @@ export const CameraView = ({ imageBase64, onCapture, onClear }: CameraViewProps)
     }
   };
 
+  const openNativeCameraCapture = () => {
+    captureInputRef.current?.click();
+  };
+
   const startCamera = async () => {
+    if (!isSecureCameraContext() || !navigator.mediaDevices?.getUserMedia) {
+      setCameraError('Live camera preview is not available here. Opening the device camera/file picker instead.');
+      openNativeCameraCapture();
+      return;
+    }
+
     try {
+      setCameraError('');
+      stopCamera();
       const mediaStream = await requestCameraStream();
       await attachStream(mediaStream);
     } catch (error) {
       console.error('Camera access denied', error);
-      const message = error instanceof Error ? error.message : 'Unable to start the camera.';
-      setCameraError(`${message} You can still upload an image file.`);
+      setCameraError(`${getCameraErrorMessage(error)} You can still upload a file or use the device camera fallback.`);
+      openNativeCameraCapture();
     }
   };
 
@@ -94,7 +161,7 @@ export const CameraView = ({ imageBase64, onCapture, onClear }: CameraViewProps)
     onCapture(base64, 'camera');
   };
 
-  const handleFileUpload = (event: ChangeEvent<HTMLInputElement>) => {
+  const handleImageSelection = (event: ChangeEvent<HTMLInputElement>, source: ImageSource) => {
     const file = event.target.files?.[0];
 
     if (!file) {
@@ -103,8 +170,12 @@ export const CameraView = ({ imageBase64, onCapture, onClear }: CameraViewProps)
 
     stopCamera();
 
+    const input = event.currentTarget;
     const reader = new FileReader();
-    reader.onloadend = () => onCapture(reader.result as string, 'upload');
+    reader.onloadend = () => {
+      onCapture(reader.result as string, source);
+      input.value = '';
+    };
     reader.readAsDataURL(file);
   };
 
@@ -168,9 +239,33 @@ export const CameraView = ({ imageBase64, onCapture, onClear }: CameraViewProps)
 
         <label className="flex-1 flex items-center justify-center gap-2 bg-gray-700 hover:bg-gray-600 text-white py-3 rounded-lg font-medium cursor-pointer transition-colors">
           <Upload size={20} /> Upload File
-          <input type="file" accept="image/*" className="hidden" onChange={handleFileUpload} />
+          <input
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(event) => handleImageSelection(event, 'upload')}
+          />
         </label>
       </div>
+
+      {!stream ? (
+        <button
+          type="button"
+          onClick={openNativeCameraCapture}
+          className="mt-3 text-sm text-blue-300 hover:text-blue-200 transition-colors"
+        >
+          Use device camera capture instead
+        </button>
+      ) : null}
+
+      <input
+        ref={captureInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        onChange={(event) => handleImageSelection(event, 'camera')}
+      />
 
       {cameraError ? <p className="mt-4 text-sm text-red-300">{cameraError}</p> : null}
     </div>

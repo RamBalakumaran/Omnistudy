@@ -1,73 +1,53 @@
-# React + TypeScript + Vite
+# OmniStudy
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+OmniStudy is a React + Vite app for answering programming and technology questions from:
 
-Currently, two official plugins are available:
+- typed text
+- camera captures
+- uploaded images
+- recorded voice notes
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The frontend sends text and images to the OpenAI Responses API, and voice notes are first transcribed with the OpenAI transcription API before being added to the prompt.
 
-## React Compiler
+## Setup
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+1. Copy `.env.example` to `.env` or set the same variables in your shell.
+2. Add your `OPENAI_API_KEY`.
+3. Install dependencies:
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Run locally
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm run dev
 ```
+
+This starts:
+
+- the Vite frontend
+- the local Express API server on `http://127.0.0.1:8787`
+
+## Production-style run
+
+```bash
+npm run build
+npm run start
+```
+
+The backend serves the built frontend from `dist/` and exposes the same `/api/*` routes.
+
+## Environment variables
+
+- `OPENAI_API_KEY`: required
+- `OPENAI_RESPONSE_MODEL`: optional, defaults to `gpt-5.4`
+- `OPENAI_TRANSCRIPTION_MODEL`: optional, defaults to `gpt-4o-transcribe`
+- `PORT`: optional, defaults to `8787`
+
+## Notes
+
+- The OpenAI API key stays on the server and is never exposed in the browser bundle.
+- Image input is sent directly to the model for multimodal understanding.
+- Voice input is recorded in the browser, then transcribed server-side before the final answer request is made.

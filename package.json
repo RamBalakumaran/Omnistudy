@@ -1,15 +1,22 @@
 {
-  "name": "omnistudy-offline-ai",
+  "name": "omnistudy",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "concurrently \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:client": "vite",
+    "dev:server": "node --watch server.mjs",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "node server.mjs",
+    "start": "node server.mjs"
   },
   "dependencies": {
+    "concurrently": "^9.2.1",
+    "dotenv": "^17.3.1",
+    "express": "^5.2.1",
     "lucide-react": "^0.359.0",
+    "openai": "^6.32.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "tesseract.js": "^7.0.0"

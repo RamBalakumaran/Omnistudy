@@ -16,7 +16,7 @@ export default function App() {
   const [voiceTranscript, setVoiceTranscript] = useState('');
 
   useEffect(() => {
-    const bootLocalEngine = async () => {
+    const bootAIService = async () => {
       setEngineError(null);
 
       try {
@@ -24,11 +24,12 @@ export default function App() {
         setIsModelLoaded(true);
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Unknown initialization error';
+        setIsModelLoaded(false);
         setEngineError(message);
       }
     };
 
-    void bootLocalEngine();
+    void bootAIService();
   }, []);
 
   const handleImageCapture = (base64: string, source: ImageSource) => {
@@ -83,12 +84,12 @@ export default function App() {
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500"></span>
               </span>
-              Local Study Tools Ready
+              AI Tutor Ready
             </span>
           ) : (
             <span className="flex items-center gap-2 text-yellow-400 bg-yellow-400/10 px-3 py-1.5 rounded-full border border-yellow-500/20 shadow-sm">
               <Loader2 className="animate-spin" size={16} />
-              Loading OCR Engine ({loadProgress}%)
+              Connecting AI Service ({loadProgress}%)
             </span>
           )}
         </div>
@@ -100,10 +101,10 @@ export default function App() {
             <div className="p-4 bg-blue-500/10 rounded-full mb-6">
               <BrainCircuit size={48} className="text-blue-500 animate-pulse" />
             </div>
-            <h2 className="text-xl font-bold mb-2 text-white">Initializing Local Study Engine</h2>
+            <h2 className="text-xl font-bold mb-2 text-white">Starting OmniStudy AI</h2>
             <p className="text-gray-400 mb-8 text-sm leading-relaxed">
-              Preparing the local OCR worker so the app can read images from your camera or uploads.
-              <span className="block mt-2 text-blue-400 font-medium">This setup is cached after the first run.</span>
+              Connecting the frontend to the answer and transcription service so text, camera, uploads, and voice can work together.
+              <span className="block mt-2 text-blue-400 font-medium">Make sure the server is running and `OPENAI_API_KEY` is set.</span>
             </p>
 
             <div className="w-full bg-gray-900 rounded-full h-3 mb-3 overflow-hidden border border-gray-700 shadow-inner">
@@ -114,10 +115,10 @@ export default function App() {
                 <div className="absolute top-0 left-0 w-full h-full bg-white/20 animate-[pulse_1s_ease-in-out_infinite]"></div>
               </div>
             </div>
-            <p className="text-sm text-gray-300 font-mono font-medium">{loadProgress}% Cached</p>
+            <p className="text-sm text-gray-300 font-mono font-medium">{loadProgress}% Ready</p>
             {engineError ? (
               <p className="mt-4 text-sm text-red-300">
-                Failed to initialize the local engine: {engineError}
+                Failed to initialize the AI service: {engineError}
               </p>
             ) : null}
           </div>
@@ -129,7 +130,7 @@ export default function App() {
               </h2>
               <p className="text-gray-400 max-w-2xl mx-auto text-base md:text-lg">
                 Type a question, speak it with the mic button, or attach an image from your camera or gallery.
-                OmniStudy combines those inputs into one local study workflow.
+                OmniStudy combines those inputs into one AI request so programming and tech questions can be answered precisely.
               </p>
             </div>
 
